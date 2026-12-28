@@ -1,0 +1,5 @@
+pytest>=8.0
+# Optional upgrades:
+# langgraph>=0.2
+# langchain-core>=0.3
+# tavily-python>=0.5
