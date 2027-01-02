@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent AI Research Assistant — Live Demo | Aditi Dhokane</title>
+  <meta name="description" content="Interactive multi-agent research workflow orchestrating Planner, Retriever, Analyst, and Writer agents into cited Markdown research briefs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#FAF9F5; --bg-alt:#F2EFE9; --surface:#FFFFFF; --ink:#16181A; --ink-2:#484E54;
+      --muted:#686F76; --line:rgba(22,24,26,0.12); --line-strong:rgba(22,24,26,0.22);
+      --accent:#0F5C4D; --accent-hover:#0B463B; --accent-soft:rgba(15,92,77,0.09);
+      --warm:#8F4F2E; --warm-soft:rgba(143,79,46,0.10); --on-accent:#FAF9F5;
+      --serif:'Instrument Serif',Georgia,serif; --sans:'Plus Jakarta Sans',-apple-system,sans-serif;
+      --mono:'JetBrains Mono',ui-monospace,monospace; --shadow:0 10px 30px rgba(22,24,26,0.06);
+    }
+    [data-theme="dark"] {
+      --bg:#111314; --bg-alt:#16191B; --surface:#1B1F22; --ink:#F2F0EB; --ink-2:#C2C7CC;
+      --muted:#939AA1; --line:rgba(242,240,235,0.12); --line-strong:rgba(242,240,235,0.24);
+      --accent:#52B19C; --accent-hover:#6BC4B0; --accent-soft:rgba(82,177,156,0.13);
+      --warm:#D4936E; --warm-soft:rgba(212,147,110,0.14); --on-accent:#0E1513;
+      --shadow:0 12px 34px rgba(0,0,0,0.35);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none} button,input,select{font-family:inherit;color:inherit}
+    header{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--bg)}
+    .container{max-width:1120px;margin:0 auto;padding:0 22px}
+    .nav{height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem}
+    .mono-badge{width:32px;height:32px;border-radius:6px;background:var(--ink);color:var(--bg);font-family:var(--serif);display:inline-flex;align-items:center;justify-content:center}
+    .nav-links{display:flex;align-items:center;gap:14px;font-size:.84rem;color:var(--ink-2)}
+    .nav-links a:hover{color:var(--accent)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:6px;font-size:.84rem;font-weight:600;border:1px solid transparent;cursor:pointer;transition:180ms;white-space:nowrap}
+    .btn-primary{background:var(--accent);color:var(--on-accent)} .btn-primary:hover{background:var(--accent-hover)}
+    .btn-outline{background:transparent;border-color:var(--line-strong);color:var(--ink)} .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+    .btn-sm{padding:6px 11px;font-size:.78rem}
+    .hero{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+    .kicker{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:0 0 10px}
+    h1{font-family:var(--serif);font-size:clamp(2.2rem,4.4vw,3.3rem);font-weight:400;line-height:1.05;margin:0 0 12px}
+    h1 em{font-style:italic;color:var(--accent)}
+    .subtitle{max-width:66ch;margin:0;font-size:.96rem;color:var(--ink-2)}
+    main{padding:28px 0 60px;display:flex;flex-direction:column;gap:22px}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--shadow)}
+    .panel-title{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .input-row{display:flex;gap:10px;flex-wrap:wrap}
+    .input-row input{flex:1;min-width:220px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:.94rem}
+    .input-row input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+    .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;font-size:.76rem;color:var(--ink-2);cursor:pointer}
+    .chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+    .graph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .node{padding:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);transition:220ms}
+    .node.active{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+    .node.done{border-color:var(--accent)}
+    .node.gap{border-color:var(--warm);background:var(--warm-soft)}
+    .node-role{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+    .node-name{font-weight:700;font-size:.94rem;margin-bottom:4px}
+    .node-status{font-family:var(--mono);font-size:.73rem;color:var(--accent)}
+    .node.gap .node-status{color:var(--warm)}
+    .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:22px;align-items:start}
+    .report-pre{margin:0;padding:18px;border-radius:8px;background:var(--bg-alt);border:1px solid var(--line);font-family:var(--sans);font-size:.9rem;line-height:1.65;white-space:normal}
+    .report-pre h2{font-family:var(--serif);font-size:1.75rem;font-weight:400;margin:0 0 10px}
+    .report-pre h3{font-size:.96rem;margin:18px 0 6px;color:var(--accent)}
+    .report-pre ul{margin:0 0 8px;padding-left:18px;color:var(--ink-2)}
+    .report-pre li{margin-bottom:6px}
+    .trace-list{display:flex;flex-direction:column;gap:8px}
+    .trace-item{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:.8rem}
+    .trace-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.72rem;color:var(--accent);margin-bottom:3px}
+    .metric-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+    .metric-pill{padding:6px 12px;border-radius:6px;background:var(--bg-alt);border:1px solid var(--line);font-family:var(--mono);font-size:.76rem}
+    footer{border-top:1px solid var(--line);padding:22px 0;font-size:.8rem;color:var(--muted);text-align:center}
+    @media(max-width:860px){.graph{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}
+    @media(max-width:520px){.graph{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="https://aditidhokane.github.io/" class="brand"><span class="mono-badge">AD</span><span>Multi-Agent Research Assistant</span></a>
+      <div class="nav-links">
+        <a href="https://aditidhokane.github.io/">← Portfolio</a>
+        <a href="https://github.com/aditidhokane/multi-agent-research-assistant" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <button type="button" id="theme-btn" class="btn btn-outline btn-sm">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <p class="kicker">Live Interactive AI Demo · 02</p>
+      <h1><em>Multi-Agent</em> AI Research Assistant</h1>
+      <p class="subtitle">
+        Interactive simulation of the <strong>Planner → Retriever → Analyst → Writer</strong> orchestration graph
+        with a bounded conditional refinement loop, source deduplication, step-by-step latency traces, and a downloadable cited Markdown research brief.
+      </p>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="panel">
+      <p class="panel-title"><span>Research Topic</span><span>Bounded loop: max 2 iterations</span></p>
+      <form id="run-form" class="input-row">
+        <input id="topic-input" type="text" value="Production RAG systems with LoRA" placeholder="Enter any AI engineering topic..." />
+        <button type="submit" class="btn btn-primary" id="run-btn">Run Agent Graph</button>
+      </form>
+      <div class="chips">
+        <button type="button" class="chip" data-topic="Production RAG systems with LoRA">RAG + LoRA</button>
+        <button type="button" class="chip" data-topic="Edge AI YOLOv5 optimization on Raspberry Pi">Edge AI on Raspberry Pi</button>
+        <button type="button" class="chip" data-topic="Enterprise GenAI risks and Responsible AI guardrails">Responsible GenAI</button>
+        <button type="button" class="chip" data-topic="Quantum photonics routing hardware">Test sparse-evidence gap loop</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="panel-title"><span>Agent Orchestration Graph</span><span id="graph-state">Idle</span></p>
+      <div class="graph">
+        <div class="node" id="node-planner"><div class="node-role">Node 01</div><div class="node-name">PlannerAgent</div><div class="node-status" id="st-planner">Waiting</div></div>
+        <div class="node" id="node-retriever"><div class="node-role">Node 02</div><div class="node-name">RetrieverAgent</div><div class="node-status" id="st-retriever">Waiting</div></div>
+        <div class="node" id="node-analyst"><div class="node-role">Node 03</div><div class="node-name">AnalystAgent</div><div class="node-status" id="st-analyst">Waiting</div></div>
+        <div class="node" id="node-writer"><div class="node-role">Node 04</div><div class="node-name">WriterAgent</div><div class="node-status" id="st-writer">Waiting</div></div>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="panel">
+        <div class="panel-title">
+          <span>Generated Research Brief</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="copy-md" class="btn btn-outline btn-sm">Copy Markdown</button>
+            <button type="button" id="dl-md" class="btn btn-outline btn-sm">Download .md</button>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-pill">Coverage: <strong id="m-cov">—</strong></span>
+          <span class="metric-pill">Evidence: <strong id="m-ev">—</strong></span>
+          <span class="metric-pill">Iterations: <strong id="m-iter">—</strong></span>
+        </div>
+        <div class="report-pre" id="report-view"></div>
+      </section>
+
+      <aside class="panel">
+        <p class="panel-title"><span>Execution Trace</span></p>
+        <div class="trace-list" id="trace-list"></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">Built by <strong>Aditi Dhokane</strong> · Python orchestration engine &amp; tests at <a href="https://github.com/aditidhokane/multi-agent-research-assistant" style="color:var(--accent);text-decoration:underline;">github.com/aditidhokane/multi-agent-research-assistant</a></div>
+  </footer>
+
+  <script>
+    const CORPUS = [
+      { doc_id:'src-rag-01', title:'Production RAG Architecture Patterns', source:'Local KB · Architecture Notes', body:'Retrieval-Augmented Generation combines external knowledge indexing with LLM synthesis to reduce hallucinations and enable up-to-date answers without fine-tuning. Hybrid retrieval merging BM25 lexical search with dense embeddings via Reciprocal Rank Fusion improves recall across technical terms and paraphrased queries.' },
+      { doc_id:'src-eval-02', title:'Evaluating LLM and RAG Pipelines', source:'Local KB · Evaluation Playbook', body:'Robust RAG evaluation separates retrieval quality (Hit@K, Recall@K, MRR) from generation quality (faithfulness, citation accuracy, answer relevance, latency, and cost). Human-preference scoring and golden Q&A benchmarks catch regressions before release.' },
+      { doc_id:'src-peft-03', title:'Parameter-Efficient Fine-Tuning with LoRA', source:'Local KB · Fine-Tuning Brief', body:'LoRA freezes pretrained transformer weights and trains low-rank adapter matrices inside attention layers, cutting trainable parameters by over 90 percent. Teams pair LoRA with instruction datasets and evaluate checkpoints using BLEU, ROUGE, and side-by-side reviews.' },
+      { doc_id:'src-agent-04', title:'Reliability in Multi-Agent Workflows', source:'Local KB · Agentic Engineering', body:'Multi-agent orchestration separates planning, retrieval, verification, and synthesis across specialized roles. Bounded conditional loops allow an analyst agent to request targeted follow-up retrieval when evidence gaps remain, preventing runaway retries.' },
+      { doc_id:'src-risk-05', title:'Risks, Latency, and Governance in Enterprise GenAI', source:'Local KB · Responsible AI Guide', body:'Key production risks include prompt injection, data leakage, ungrounded citations, and high tail latency. Guardrails combine PII redaction, role-based retrieval filtering, explicit abstention policies, strict output schemas, and structured audit logging.' },
+      { doc_id:'src-edge-06', title:'Edge AI Optimization and Quantization', source:'Local KB · Edge Systems Note', body:'Deploying deep learning models such as YOLOv5 on constrained devices like Raspberry Pi benefits from quantization, pruning, and sensor fusion. Keeping inference under 200ms enables real-time assistive feedback without cloud connectivity.' }
+    ];
+    const toks = s => (s.match(/[a-zA-Z0-9][a-zA-Z0-9_\-/+]*/g)||[]).map(w=>w.toLowerCase()).filter(w=>w.length>2);
+    const searchKB = (query, topK=2) => {
+      const qSet = new Set(toks(query));
+      return CORPUS.map(doc => {
+        const dSet = new Set(toks(doc.title+' '+doc.body));
+        const hit = [...qSet].filter(w=>dSet.has(w)).length;
+        return { doc, score: hit ? +(hit / Math.sqrt(qSet.size * dSet.size)).toFixed(4) : 0 };
+      }).filter(x=>x.score>0.06).sort((a,b)=>b.score-a.score).slice(0,topK);
+    };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let lastMarkdown = '';
+
+    function resetNodes(){
+      ['planner','retriever','analyst','writer'].forEach(k=>{
+        const n=document.getElementById('node-'+k); n.className='node';
+        document.getElementById('st-'+k).textContent='Waiting';
+      });
+    }
+
+    async function runGraph(topic){
+      const runBtn = document.getElementById('run-btn');
+      runBtn.disabled = true;
+      resetNodes();
+      const traceEl = document.getElementById('trace-list'); traceEl.innerHTML='';
+      const stateBadge = document.getElementById('graph-state');
+      const addTrace = (agent, ms, summary) => {
+        const d=document.createElement('div'); d.className='trace-item';
+        d.innerHTML=`<div class="trace-top"><span>${agent}</span><span>${ms} ms</span></div><div></div>`;
+        d.lastChild.textContent=summary; traceEl.appendChild(d);
+      };
+
+      // Planner
+      stateBadge.textContent='Planning sub-questions...';
+      document.getElementById('node-planner').classList.add('active');
+      document.getElementById('st-planner').textContent='Running...';
+      await sleep(220);
+      const base = toks(topic);
+      const isGapDemo = /quantum|photonics/i.test(topic);
+      const subQ = [
+        { qid:'Q1', question:`What are the core architecture patterns for ${topic}?`, kw: isGapDemo ? base : [...base,'architecture','hybrid','pipeline','edge'] },
+        { qid:'Q2', question:`How should teams evaluate quality and latency for ${topic}?`, kw: isGapDemo ? base : [...base,'evaluation','metrics','mrr','bleu','latency'] },
+        { qid:'Q3', question:`What are the key risks and guardrails for ${topic}?`, kw: isGapDemo ? base : [...base,'risks','guardrails','injection','pii','abstention'] }
+      ];
+      document.getElementById('node-planner').className='node done';
+      document.getElementById('st-planner').textContent='3 sub-questions';
+      addTrace('PlannerAgent', '0.12', `Decomposed topic into ${subQ.length} sub-questions.`);
+
+      const evidence = []; const seen = new Set(); let gaps = []; let findings = {}; let cov = 0; let iter = 0;
+      for (iter = 1; iter <= 2; iter++) {
+        stateBadge.textContent = `Loop ${iter}: Retrieving...`;
+        document.getElementById('node-retriever').className='node active';
+        document.getElementById('st-retriever').textContent=`Pass ${iter}...`;
+        await sleep(260);
+        const targets = gaps.length ? subQ.filter(q=>gaps.includes(q.qid)) : subQ;
+        let added = 0;
+        for (const sq of targets) {
+          const hits = searchKB(`${sq.question} ${sq.kw.join(' ')}`, 2);
+          for (const h of hits) {
+            const k = `${h.doc.doc_id}:${sq.qid}`;
+            if (seen.has(k)) continue;
+            seen.add(k); evidence.push({ ...h.doc, score:h.score, qid:sq.qid }); added++;
+          }
+        }
+        document.getElementById('node-retriever').className='node done';
+        document.getElementById('st-retriever').textContent=`${evidence.length} item(s)`;
+        addTrace('RetrieverAgent', '0.84', `Pass ${iter}: added ${added} evidence item(s) across ${targets.length} sub-question(s).`);
+
+        stateBadge.textContent = `Loop ${iter}: Checking gaps...`;
+        document.getElementById('node-analyst').className='node active';
+        document.getElementById('st-analyst').textContent='Analyzing...';
+        await sleep(240);
+        gaps = []; findings = {};
+        for (const sq of subQ) {
+          const items = evidence.filter(e=>e.qid===sq.qid).sort((a,b)=>b.score-a.score);
+          if (!items.length) { gaps.push(sq.qid); findings[sq.qid]=[]; }
+          else findings[sq.qid] = items.map(e => `${e.body.split(/(?<=[.!?])\s+/)[0]} [${e.doc_id}]`);
+        }
+        cov = Math.round(((subQ.length - gaps.length) / subQ.length) * 100);
+        document.getElementById('node-analyst').className = gaps.length ? 'node gap' : 'node done';
+        document.getElementById('st-analyst').textContent = gaps.length ? `Gaps: ${gaps.join(', ')}` : '100% covered';
+        addTrace('AnalystAgent', '0.19', `Coverage ${cov}% (${subQ.length-gaps.length}/${subQ.length}).` + (gaps.length ? ` Triggering follow-up for ${gaps.join(', ')}.` : ''));
+        if (!gaps.length) break;
+      }
+
+      // Writer
+      stateBadge.textContent='Drafting Markdown brief...';
+      document.getElementById('node-writer').className='node active';
+      document.getElementById('st-writer').textContent='Writing...';
+      await sleep(220);
+
+      const refs = new Map(evidence.map(e=>[e.doc_id,e]));
+      const md = [
+        `# Research Brief: ${topic}`, '',
+        `- **Evidence Coverage:** ${cov}%`,
+        `- **Evidence Items Reviewed:** ${evidence.length}`,
+        `- **Refinement Iterations:** ${iter}`, '',
+        '## Key Findings', ''
+      ];
+      for (const sq of subQ) {
+        md.push(`### ${sq.qid}: ${sq.question}`);
+        if (findings[sq.qid].length) findings[sq.qid].forEach(c=>md.push(`- ${c}`));
+        else md.push('- *Insufficient evidence retrieved for this sub-question.*');
+        md.push('');
+      }
+      if (gaps.length) { md.push('## Remaining Evidence Gaps', '', `Further domain-specific retrieval recommended for: ${gaps.join(', ')}.`, ''); }
+      md.push('## References', '');
+      [...refs.values()].forEach(r => md.push(`- **[${r.doc_id}]** ${r.title} — *${r.source}* (score: ${r.score})`));
+      lastMarkdown = md.join('\n');
+
+      // Render HTML safely
+      const view = document.getElementById('report-view');
+      view.innerHTML = '';
+      const h2 = document.createElement('h2'); h2.textContent = topic; view.appendChild(h2);
+      for (const sq of subQ) {
+        const h3 = document.createElement('h3'); h3.textContent = `${sq.qid}: ${sq.question}`; view.appendChild(h3);
+        const ul = document.createElement('ul');
+        if (findings[sq.qid].length) findings[sq.qid].forEach(c => { const li=document.createElement('li'); li.textContent=c; ul.appendChild(li); });
+        else { const li=document.createElement('li'); li.innerHTML='<em>Insufficient evidence in local corpus — plug in Tavily/arXiv SearchTool for web coverage.</em>'; ul.appendChild(li); }
+        view.appendChild(ul);
+      }
+      if (refs.size) {
+        const h3 = document.createElement('h3'); h3.textContent = 'References'; view.appendChild(h3);
+        const ul = document.createElement('ul');
+        [...refs.values()].forEach(r => { const li=document.createElement('li'); li.textContent=`[${r.doc_id}] ${r.title} — ${r.source} (score ${r.score})`; ul.appendChild(li); });
+        view.appendChild(ul);
+      }
+
+      document.getElementById('m-cov').textContent = cov + '%';
+      document.getElementById('m-ev').textContent = evidence.length;
+      document.getElementById('m-iter').textContent = iter;
+      document.getElementById('node-writer').className='node done';
+      document.getElementById('st-writer').textContent='Report ready';
+      addTrace('WriterAgent', '0.09', `Drafted cited brief with ${refs.size} unique reference(s).`);
+      stateBadge.textContent='Complete';
+      runBtn.disabled = false;
+    }
+
+    document.getElementById('run-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const t = document.getElementById('topic-input').value.trim();
+      if (t) runGraph(t);
+    });
+    document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+      document.getElementById('topic-input').value = c.dataset.topic;
+      runGraph(c.dataset.topic);
+    }));
+    document.getElementById('copy-md').addEventListener('click', () => {
+      if (lastMarkdown) navigator.clipboard?.writeText(lastMarkdown);
+      const b = document.getElementById('copy-md'); b.textContent='Copied!';
+      setTimeout(()=>b.textContent='Copy Markdown', 1600);
+    });
+    document.getElementById('dl-md').addEventListener('click', () => {
+      if (!lastMarkdown) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lastMarkdown], { type:'text/markdown' }));
+      a.download = 'research_brief.md'; a.click();
+    });
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+    runGraph(document.getElementById('topic-input').value);
+  </script>
+</body>
+</html>
